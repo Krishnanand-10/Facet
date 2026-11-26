@@ -221,3 +221,19 @@ def test_biometric_conflict_detection(client):
     assert has_conflict is True
     assert other["id"] == s1_id
     assert other["roll_number"] == "MCA2026109"
+
+
+def test_pwa_endpoints(client):
+    res_manifest = client.get("/manifest.json")
+    assert res_manifest.status_code == 200
+    assert "application/manifest+json" in res_manifest.headers["Content-Type"]
+    manifest_data = res_manifest.get_json()
+    assert manifest_data["short_name"] == "Facet"
+    assert manifest_data["display"] == "standalone"
+    assert len(manifest_data["icons"]) >= 2
+
+    res_sw = client.get("/sw.js")
+    assert res_sw.status_code == 200
+    assert "javascript" in res_sw.headers["Content-Type"]
+    assert res_sw.headers.get("Service-Worker-Allowed") == "/"
+    assert b"facet-pwa" in res_sw.data

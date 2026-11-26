@@ -12,7 +12,7 @@ from functools import wraps
 from flask import (
     Flask, render_template, request,
     redirect, url_for, session, jsonify,
-    make_response
+    make_response, send_from_directory
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -169,6 +169,21 @@ def handle_not_found(e):
             "message": "API endpoint not found"
         }), 404
     return "Not Found", 404
+
+
+# ---------------- PWA ROUTES ----------------
+
+@app.route("/manifest.json")
+def pwa_manifest():
+    return send_from_directory("static", "manifest.json", mimetype="application/manifest+json")
+
+
+@app.route("/sw.js")
+def pwa_service_worker():
+    response = make_response(send_from_directory("static", "sw.js", mimetype="application/javascript"))
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -825,9 +840,10 @@ def delete_student(student_id):
 # ---------------- MAIN RUNNER ----------------
 
 if __name__ == "__main__":
+    host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", 5000))
-    app.run(
-        host="127.0.0.1",
-        port=port,
-        debug=False
-    )
+    use_https = os.environ.get("HTTPS", "0") == "1"
+    run_kwargs = {"host": host, "port": port, "debug": False}
+    if use_https:
+        run_kwargs["ssl_context"] = "adhoc"
+    app.run(**run_kwargs)
